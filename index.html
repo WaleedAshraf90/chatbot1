@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>شات بوت - شروة</title>
+  <style>
+    body { font-family: Tahoma, sans-serif; }
+    #chat-container {
+      position: fixed; bottom: 20px; right: 20px;
+      width: 320px; height: 450px;
+      border: 1px solid #ccc; border-radius: 10px;
+      display: flex; flex-direction: column;
+      background: white; box-shadow: 0 0 10px rgba(0,0,0,0.2);
+    }
+    #chat-box { flex: 1; padding: 10px; overflow-y: auto; }
+    .msg { margin: 5px 0; padding: 8px; border-radius: 5px; max-width: 80%; clear: both; white-space: pre-wrap; }
+    .user { background: #0078d7; color: white; float: left; }
+    .bot { background: #f1f1f1; float: right; }
+    #input-box { display: flex; border-top: 1px solid #ccc; }
+    #input-box input { flex: 1; border: none; padding: 10px; border-radius: 0 0 0 10px; outline: none; }
+    #input-box button { border: none; background: #0078d7; color: white; padding: 10px; border-radius: 0 0 10px 0; cursor: pointer; }
+    .product-card { border: 1px solid #ddd; border-radius: 5px; padding: 5px; margin: 5px 0; display: flex; align-items: center; background: #fafafa; }
+    .product-card img { width: 50px; height: 50px; object-fit: cover; margin-left: 10px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+
+<div id="chat-container">
+  <div id="chat-box"></div>
+  <div id="input-box">
+    <input type="text" id="user-input" placeholder="اكتب رسالتك...">
+    <button onclick="sendMessage()">إرسال</button>
+  </div>
+</div>
+
+<script>
+  const API_URL = "http://127.0.0.1:8000/chat"; // غيّرها لو السيرفر على دومين
+
+  function addMessage(content, sender) {
+    const chatBox = document.getElementById("chat-box");
+    const msg = document.createElement("div");
+    msg.className = "msg " + sender;
+    msg.innerText = content;
+    chatBox.appendChild(msg);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  function addProductCard(product) {
+    const chatBox = document.getElementById("chat-box");
+    const card = document.createElement("div");
+    card.className = "product-card";
+
+    const img = document.createElement("img");
+    img.src = product.image;
+
+    const info = document.createElement("div");
+    info.innerHTML = `<b>${product.name}</b><br>السعر: ${product.price}`;
+
+    card.appendChild(img);
+    card.appendChild(info);
+    chatBox.appendChild(card);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById("user-input");
+    const text = input.value.trim();
+    if (!text) return;
+
+    addMessage(text, "user");
+    input.value = "";
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text })
+      });
+
+      const data = await res.json();
+      addMessage(data.reply || "⚠️ حدث خطأ في الرد", "bot");
+
+      if (data.products && data.products.length > 0) {
+        data.products.forEach(addProductCard);
+      }
+    } catch (e) {
+      addMessage("⚠️ خطأ في الاتصال بالسيرفر", "bot");
+    }
+  }
+</script>
+
+</body>
+</html>
